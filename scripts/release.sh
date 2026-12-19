@@ -23,17 +23,26 @@ sed -i '' \
     "$PROJECT"
 
 OUT=$(mktemp -d)
-trap 'rm -rf "$OUT"' EXIT
+COMMITTED=
+# On failure, undo the version bump so the script can simply be rerun.
+trap 'rm -rf "$OUT"; [[ -n "$COMMITTED" ]] || git checkout -- "$PROJECT"' EXIT
+# No injected get-task-allow entitlement: notarization rejects it.
 xcodebuild -quiet -project ClipKit.xcodeproj -scheme ClipKit -configuration Release SYMROOT="$OUT/build" \
     CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Developer ID Application" DEVELOPMENT_TEAM="$TEAM_ID" \
-    OTHER_CODE_SIGN_FLAGS=--timestamp build
+    CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO OTHER_CODE_SIGN_FLAGS=--timestamp build
 APP="$OUT/build/Release/ClipKit.app"
 codesign --verify --strict "$APP"
 
 ZIP="$OUT/ClipKit.zip"
 ditto -c -k --keepParent "$APP" "$ZIP"
 if xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" >/dev/null 2>&1; then
-    xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" --wait
+    RESULT=$(xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" --wait --output-format json)
+    if [[ "$(jq -r .status <<<"$RESULT")" != "Accepted" ]]; then
+        ID=$(jq -r .id <<<"$RESULT")
+        echo "error: notarization failed ($(jq -r .status <<<"$RESULT"))" >&2
+        xcrun notarytool log "$ID" --keychain-profile "$NOTARY_PROFILE" >&2
+        exit 1
+    fi
     xcrun stapler staple "$APP"
     rm "$ZIP"
     ditto -c -k --keepParent "$APP" "$ZIP"
@@ -42,6 +51,7 @@ else
 fi
 
 git commit -qam "Release v$VERSION"
+COMMITTED=1
 git tag "v$VERSION"
 git push origin HEAD "v$VERSION"
 gh release create "v$VERSION" "$ZIP" --repo pat1175/ClipKit --title "ClipKit $VERSION" --generate-notes
