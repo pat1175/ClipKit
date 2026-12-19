@@ -1,0 +1,7 @@
+.DS_Store
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+# Local reference screenshots (contain personal clipboard content)
+design/
