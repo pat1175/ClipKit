@@ -5,6 +5,7 @@ import ServiceManagement
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let settings = AppSettings()
+    private let updater = Updater()
     private var store: ClipStore!
     private var watcher: PasteboardWatcher!
     private var menuController: MenuController!
@@ -39,7 +40,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuController = MenuController(
             store: store, settings: settings, images: images,
             restorer: Restorer(store: store, watcher: watcher),
-            openSettings: { [unowned self] in self.showSettings(images: images) })
+            updater: updater,
+            openSettings: { [unowned self] tab in self.showSettings(tab, images: images) })
         hotKey = GlobalHotKey { [unowned self] in self.menuController.open() }
 
         settings.onLimitsChanged = { [unowned self] in store.purge(limits: settings.limits) }
@@ -50,17 +52,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = Self.makeMainMenu()
         enableLaunchAtLoginOnFirstRun()
         watcher.start()
+        updater.start()
     }
 
     private func registerHotKey() {
         hotKey.register(settings.hotKeyEnabled ? settings.hotKey : nil)
     }
 
-    private func showSettings(images: ClipImages) {
+    private func showSettings(_ tab: SettingsWindowController.Tab?, images: ClipImages) {
         if settingsWindow == nil {
-            settingsWindow = SettingsWindowController(store: store, settings: settings, images: images)
+            settingsWindow = SettingsWindowController(store: store, settings: settings, images: images, updater: updater)
         }
-        settingsWindow?.show()
+        settingsWindow?.show(tab)
     }
 
     /// Launch at login is on by default; afterwards the user's choice in Settings is left alone.

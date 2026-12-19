@@ -12,14 +12,17 @@ final class MenuController: NSObject, NSMenuDelegate {
     private let images: ClipImages
     private let restorer: Restorer
     private let preview = HoverPreviewPanel()
-    private let openSettings: () -> Void
+    private let updater: Updater
+    private let openSettings: (SettingsWindowController.Tab?) -> Void
     private var clipsByID: [Int64: Clip] = [:]
 
-    init(store: ClipStore, settings: AppSettings, images: ClipImages, restorer: Restorer, openSettings: @escaping () -> Void) {
+    init(store: ClipStore, settings: AppSettings, images: ClipImages, restorer: Restorer, updater: Updater,
+         openSettings: @escaping (SettingsWindowController.Tab?) -> Void) {
         self.store = store
         self.settings = settings
         self.images = images
         self.restorer = restorer
+        self.updater = updater
         self.openSettings = openSettings
         super.init()
 
@@ -87,6 +90,10 @@ final class MenuController: NSObject, NSMenuDelegate {
     // MARK: Items
 
     private func addStatusItems() {
+        if let release = updater.availableRelease {
+            menu.addItem(action("New version \(release.version) available…", #selector(showUpdate)))
+            menu.addItem(.separator())
+        }
         let access = NSPasteboard.general.accessBehavior
         if access == .alwaysDeny || access == .ask {
             menu.addItem(disabled(access == .alwaysDeny ? "Clipboard access is denied" : "Clipboard access requires approval"))
@@ -155,7 +162,11 @@ final class MenuController: NSObject, NSMenuDelegate {
     }
 
     @objc private func showSettings() {
-        openSettings()
+        openSettings(nil)
+    }
+
+    @objc private func showUpdate() {
+        openSettings(.about)
     }
 
     @objc private func openPrivacySettings() {
