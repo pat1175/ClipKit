@@ -1,65 +1,111 @@
-# ClipKit
+<p align="center">
+  <img src="docs/images/icon.png" width="128" height="128" alt="ClipKit icon">
+</p>
 
-A lightweight, native macOS clipboard manager for text, images and files. No accounts. No subscriptions. No unnecessary features.
+<h1 align="center">ClipKit</h1>
 
-100 % native · Local-first · Offline · Open source · Zero telemetry
+<p align="center">
+  <b>A lightweight, native macOS clipboard manager for text, images and files.</b><br>
+  No accounts. No subscriptions. No unnecessary features.
+</p>
 
-## Install
+<p align="center">
+  <a href="https://github.com/pat1175/ClipKit/releases/latest"><img src="https://img.shields.io/github/v/release/pat1175/ClipKit?label=download&color=5b5bd6" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/macOS-27%2B-black?logo=apple" alt="macOS 27+">
+  <img src="https://img.shields.io/badge/notarized-by%20Apple-2ea44f" alt="Notarized">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/pat1175/ClipKit?color=blue" alt="MIT License"></a>
+</p>
 
-Download `ClipKit.zip` from the [latest release](https://github.com/pat1175/ClipKit/releases/latest), unzip it and move `ClipKit.app` to `/Applications`. If macOS refuses to open it because it can't check it for malicious software, click **Open Anyway** in System Settings › Privacy & Security (once). Later versions install themselves from Settings › About.
+<p align="center">
+  100 % native · Local-first · Offline · Open source · Zero telemetry
+</p>
 
-## What it does
+<p align="center">
+  <img src="docs/images/menu.png" width="820" alt="ClipKit menu with an image preview on hover">
+</p>
 
-Click the paperclip in the menu bar to see your clipboard history, most recent first. Click an entry to put it back on the clipboard.
+## Why ClipKit
 
-| Content | Shown as |
+The best clipboard managers are the ones you forget about: a paperclip in the menu bar, a native menu, one click to get something back. ClipKit keeps exactly that and adds what was missing: **images, screenshots and files**.
+
+## Features
+
+| You copy… | ClipKit shows… |
 |---|---|
-| Text | First line, truncated |
-| Link | Address, truncated |
-| Image / screenshot | Thumbnail + dimensions (hover for a larger preview) |
-| File / document | Native icon + file name |
-| Several files | Icon + number of files |
+| 📝 Text | Its first line |
+| 🔗 A link | The address |
+| 🖼️ An image or screenshot | A thumbnail and its size; **hover for a large preview** |
+| 📄 A file or document | Its Finder icon and name |
+| 🗂️ Several files | An icon and how many |
 
-- The first ten entries have shortcuts `⌘0`–`⌘9` while the menu is open.
-- Copying the same thing twice moves it back to the top instead of duplicating it.
-- Pinned clips stay at the top and are never purged.
-- Text is restored as plain text.
-- Files are kept by reference, not duplicated. A file that was deleted or moved to another volume can no longer be restored.
-- Content flagged as confidential or transient by password managers ([nspasteboard.org](http://nspasteboard.org) markers) is never recorded.
+- **One click** puts an entry back on the clipboard; `⌘0`–`⌘9` work while the menu is open.
+- **No duplicates**: copying something again moves it back to the top.
+- **Pinned clips** stay at the top and are never purged.
+- **Plain text** on restore: no stray fonts or colors.
+- **Files by reference**: a 500 MB PDF is not duplicated; renamed or moved files are still found.
+- **Private by default**: content marked confidential by password managers is never recorded, and you can ignore any app.
 
 ## Settings
 
-- **General**: clips remembered (100) and displayed (50), storage limit (5 GB), what to record, start at login, optional global shortcut to open the menu (off by default).
-- **Ignored Apps**: clipboard changes made in checked apps are not recorded.
-- **Clips Management**: pin, delete, clear history, disk usage.
-- **About**: version and updates. ClipKit checks GitHub for a new release once a day (can be turned off); **Update** downloads it, verifies its signature, replaces the app and relaunches it. This is the only network request ClipKit makes.
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/images/settings-general.png" alt="General settings"><br><b>General</b><br>History size, storage limit, what to record, start at login, optional shortcut</td>
+    <td align="center" width="33%"><img src="docs/images/settings-clips.png" alt="Clips Management"><br><b>Clips Management</b><br>Pin, delete, clear history, disk usage</td>
+    <td align="center" width="33%"><img src="docs/images/settings-about.png" alt="About and updates"><br><b>About</b><br>Version and one-click updates</td>
+  </tr>
+</table>
 
-## Clipboard access permission
+**Ignored Apps** lists your applications: check the ones whose copies should never be recorded.
 
-macOS asks before an app reads the clipboard in the background. ClipKit needs this to record your history: allow it when prompted, or change it later in System Settings › Privacy & Security. If access is denied, the ClipKit menu shows a shortcut to that setting.
+## Install
 
-## Build
+1. Download **ClipKit.zip** from the [latest release](https://github.com/pat1175/ClipKit/releases/latest).
+2. Unzip it and drag **ClipKit.app** into **Applications**.
+3. Open it and confirm. The paperclip appears in your menu bar.
+
+ClipKit is signed and notarized by Apple. macOS may ask once whether ClipKit can read the clipboard: allow it, that is the whole point. You can change it later in System Settings › Privacy & Security.
+
+New versions install from **Settings › About › Update**: ClipKit downloads the release, verifies its signature, replaces itself and relaunches.
+
+## Privacy
+
+Everything stays on your Mac, in `~/Library/Application Support/ClipKit` (a SQLite database and image files). No account, no analytics. The only network request is the daily update check against GitHub, which you can turn off in Settings › About.
+
+## Build from source
 
 Requires macOS 27 and Xcode 27. No third-party dependencies.
 
 ```sh
+git clone https://github.com/pat1175/ClipKit.git
+cd ClipKit
 open ClipKit.xcodeproj   # then Run
-# or
-xcodebuild -project ClipKit.xcodeproj -scheme ClipKit -configuration Release build
 ```
 
-Data lives in `~/Library/Application Support/ClipKit` (SQLite database and images).
+<details>
+<summary>Project layout</summary>
 
-The app icon is generated by `swift scripts/make-icon.swift`.
+| Folder | Contents |
+|---|---|
+| `ClipKit/App` | App delegate, settings model, updater |
+| `ClipKit/Capture` | Pasteboard polling, content detection, restore |
+| `ClipKit/Storage` | SQLite history, image files |
+| `ClipKit/Menu` | Status item menu, thumbnails, hover preview, global shortcut |
+| `ClipKit/Preferences` | The four settings tabs (SwiftUI) |
+| `scripts` | `make-icon.swift` (app icon), `release.sh` (signed, notarized GitHub release) |
 
-## Release
+</details>
+
+<details>
+<summary>Publishing a release</summary>
 
 ```sh
 scripts/release.sh 1.1.0
 ```
 
-Bumps the version, builds and signs with Developer ID, notarizes when the `ClipKit` notarytool profile exists, tags, pushes and publishes the GitHub release with `ClipKit.zip`.
+Bumps the version, builds and signs with Developer ID, notarizes with the `ClipKit` notarytool keychain profile, tags, pushes and publishes the GitHub release with `ClipKit.zip`.
+
+</details>
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+[MIT](LICENSE)
